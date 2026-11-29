@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>S P TRANSPORT — Live Trip Tracking</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#101d32;background:#f3f6fa}
+    *{box-sizing:border-box}body{margin:0;padding:24px 16px}.wrap{max-width:540px;margin:8vh auto}
+    .card{background:#fff;border-radius:22px;padding:24px;box-shadow:0 12px 32px #101d3214}
+    .brand{font-weight:900;letter-spacing:.08em;color:#e49a16}.route{font-size:25px;font-weight:850;line-height:1.3;margin:24px 0}
+    .label{font-size:11px;letter-spacing:.08em;color:#77849a;font-weight:800}.value{font-size:16px;font-weight:650;margin:5px 0 18px}
+    .pill{display:inline-block;background:#e6f5ed;color:#13734a;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:800}
+    .muted{color:#718096;font-size:13px;line-height:1.5}.map{display:inline-block;margin-top:8px;background:#101d32;color:#fff;text-decoration:none;border-radius:12px;padding:12px 16px;font-weight:700}
+    .error{color:#b42318}.hidden{display:none}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="brand">S P TRANSPORT</div>
+      <h1 id="heading">Loading trip details…</h1>
+      <p id="message" class="muted">Securely checking this tracking link.</p>
+      <div id="trip" class="hidden">
+        <div id="route" class="route"></div>
+        <div class="label">BOOKING STATUS</div><div class="value"><span id="status" class="pill"></span></div>
+        <div class="label">VEHICLE</div><div id="vehicle" class="value"></div>
+        <div id="location" class="hidden">
+          <div class="label">LAST SHARED LOCATION</div>
+          <div id="updated" class="value"></div>
+          <a id="map" class="map" rel="noopener noreferrer">View on map</a>
+        </div>
+      </div>
+      <p class="muted">This page shows limited trip status and location information. It does not display customer contact details or freight prices.</p>
+    </section>
+  </main>
+  <script>
+    (async function () {
+      const endpoint = "https://qgrybybmzlmjmzvgrvhh.supabase.co/functions/v1/public-freight-tracking";
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const token = params.get("token") || "";
+      const heading = document.getElementById("heading");
+      const message = document.getElementById("message");
+      const tripPanel = document.getElementById("trip");
+      if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) {
+        heading.textContent = "Tracking link unavailable";
+        message.textContent = "Check the link or ask the sender for a new one.";
+        message.classList.add("error");
+        return;
+      }
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+          cache: "no-store",
+          credentials: "omit",
+          referrerPolicy: "no-referrer"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Tracking link unavailable.");
+        heading.textContent = "Your trip details";
+        message.textContent = "Latest available trip information.";
+        document.getElementById("route").textContent =
+          (data.pickup_city || "Pickup") + " → " + (data.delivery_city || "Delivery");
+        document.getElementById("status").textContent = data.booking_status || "Active";
+        document.getElementById("vehicle").textContent = data.vehicle_number || "Not available";
+        if (data.is_sharing && typeof data.latitude === "number" && typeof data.longitude === "number") {
+          document.getElementById("updated").textContent = data.location_updated_at || "Recently updated";
+          document.getElementById("map").href = "https://www.google.com/maps?q=" +
+            encodeURIComponent(data.latitude + "," + data.longitude);
+          document.getElementById("location").classList.remove("hidden");
+        } else {
+          const note = document.createElement("p");
+          note.className = "muted";
+          note.textContent = "Live location is not currently being shared. Trip status remains available.";
+          tripPanel.appendChild(note);
+        }
+        tripPanel.classList.remove("hidden");
+      } catch (error) {
+        heading.textContent = "Tracking link unavailable";
+        message.textContent = error instanceof Error ? error.message : "Please try again later.";
+        message.classList.add("error");
+      }
+    })();
+  </script>
+</body>
+</html>
