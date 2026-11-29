@@ -4,83 +4,113 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#101d32">
+  <meta name="description" content="Secure S P TRANSPORT customer trip status and shared location.">
   <title>S P TRANSPORT — Live Trip Tracking</title>
   <style>
-    :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#101d32;background:#f3f6fa}
-    *{box-sizing:border-box}body{margin:0;padding:24px 16px}.wrap{max-width:540px;margin:8vh auto}
-    .card{background:#fff;border-radius:22px;padding:24px;box-shadow:0 12px 32px #101d3214}
-    .brand{font-weight:900;letter-spacing:.08em;color:#e49a16}.route{font-size:25px;font-weight:850;line-height:1.3;margin:24px 0}
-    .label{font-size:11px;letter-spacing:.08em;color:#77849a;font-weight:800}.value{font-size:16px;font-weight:650;margin:5px 0 18px}
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#101d32;background:#f3f6fa}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:20px 14px;display:flex;align-items:center}
+    .wrap{width:100%;max-width:540px;margin:auto}
+    .card{background:#fff;border-radius:22px;padding:clamp(20px,5vw,28px);box-shadow:0 12px 32px #101d3214}
+    .brand{font-weight:900;letter-spacing:.08em;color:#e49a16}
+    h1{font-size:clamp(22px,6vw,28px);line-height:1.25;margin:22px 0 8px}
+    .route{font-size:clamp(22px,6vw,27px);font-weight:850;line-height:1.3;margin:22px 0}
+    .label{font-size:11px;letter-spacing:.08em;color:#77849a;font-weight:800}
+    .value{font-size:16px;font-weight:650;margin:5px 0 18px;overflow-wrap:anywhere}
     .pill{display:inline-block;background:#e6f5ed;color:#13734a;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:800}
-    .muted{color:#718096;font-size:13px;line-height:1.5}.map{display:inline-block;margin-top:8px;background:#101d32;color:#fff;text-decoration:none;border-radius:12px;padding:12px 16px;font-weight:700}
+    .muted{color:#718096;font-size:13px;line-height:1.55}
+    .map{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;background:#101d32;color:#fff;text-decoration:none;border-radius:12px;padding:12px 18px;font-weight:700}
+    .map:focus-visible{outline:3px solid #e49a16;outline-offset:3px}
     .error{color:#b42318}.hidden{display:none}
   </style>
 </head>
 <body>
   <main class="wrap">
-    <section class="card">
+    <section class="card" aria-labelledby="heading">
       <div class="brand">S P TRANSPORT</div>
-      <h1 id="heading">Loading trip details…</h1>
-      <p id="message" class="muted">Securely checking this tracking link.</p>
+      <h1 id="heading" aria-live="polite">Loading trip details…</h1>
+      <p id="message" class="muted" role="status">Securely checking this tracking link.</p>
       <div id="trip" class="hidden">
         <div id="route" class="route"></div>
-        <div class="label">BOOKING STATUS</div><div class="value"><span id="status" class="pill"></span></div>
-        <div class="label">VEHICLE</div><div id="vehicle" class="value"></div>
+        <div class="label" data-en="BOOKING STATUS" data-ta="புக்கிங் நிலை">BOOKING STATUS</div>
+        <div class="value"><span id="status" class="pill"></span></div>
+        <div class="label" data-en="VEHICLE" data-ta="வாகனம்">VEHICLE</div>
+        <div id="vehicle" class="value"></div>
         <div id="location" class="hidden">
-          <div class="label">LAST SHARED LOCATION</div>
+          <div class="label" data-en="LAST SHARED LOCATION" data-ta="கடைசியாகப் பகிரப்பட்ட இடம்">LAST SHARED LOCATION</div>
           <div id="updated" class="value"></div>
-          <a id="map" class="map" rel="noopener noreferrer">View on map</a>
+          <a id="map" class="map" target="_blank" rel="noopener noreferrer" data-en="View on map" data-ta="வரைபடத்தில் பார்க்க">View on map</a>
         </div>
       </div>
-      <p class="muted">This page shows limited trip status and location information. It does not display customer contact details or freight prices.</p>
+      <p class="muted" data-en="This page shows limited trip status and location information. Customer contact details and freight prices are never displayed."
+         data-ta="இந்தப் பக்கத்தில் பயண நிலை மற்றும் பகிரப்பட்ட இடம் மட்டுமே காட்டப்படும். வாடிக்கையாளர் தொடர்பு விவரங்கள் மற்றும் சரக்கு கட்டணம் காட்டப்படாது.">
+        This page shows limited trip status and location information. Customer contact details and freight prices are never displayed.
+      </p>
+      <noscript><p class="error">Please enable JavaScript to view tracking details.</p></noscript>
     </section>
   </main>
   <script>
     (async function () {
+      const tamil = /^ta(?:-|$)/i.test(navigator.language || "");
+      document.documentElement.lang = tamil ? "ta" : "en";
+      document.querySelectorAll("[data-en][data-ta]").forEach(function (el) {
+        el.textContent = tamil ? el.dataset.ta : el.dataset.en;
+      });
+      const words = tamil
+        ? {loading:"பயண விவரங்கள் ஏற்றப்படுகின்றன…",checking:"இந்தப் பாதுகாப்பான இணைப்பைச் சரிபார்க்கிறோம்.",invalid:"கண்காணிப்பு இணைப்பு கிடைக்கவில்லை",ask:"இணைப்பைச் சரிபார்க்கவும் அல்லது புதிய இணைப்பைக் கேட்கவும்.",title:"உங்கள் பயண விவரங்கள்",latest:"சமீபத்திய பயணத் தகவல்.",unavailable:"தற்போது கிடைக்கவில்லை",notSharing:"நேரடி இடம் தற்போது பகிரப்படவில்லை. பயண நிலையைப் பார்க்கலாம்.",generic:"கண்காணிப்பு இணைப்பு கிடைக்கவில்லை. பின்னர் மீண்டும் முயற்சிக்கவும்."}
+        : {loading:"Loading trip details…",checking:"Securely checking this tracking link.",invalid:"Tracking link unavailable",ask:"Check the link or ask the sender for a new one.",title:"Your trip details",latest:"Latest available trip information.",unavailable:"Not available",notSharing:"Live location is not currently being shared. Trip status remains available.",generic:"Tracking link unavailable. Please try again later."};
       const endpoint = "https://qgrybybmzlmjmzvgrvhh.supabase.co/functions/v1/public-freight-tracking";
-      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      const token = params.get("token") || "";
       const heading = document.getElementById("heading");
       const message = document.getElementById("message");
       const tripPanel = document.getElementById("trip");
+      const token = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token") || "";
+      // Remove the bearer token from the visible address/history as soon as it is read.
+      if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) {
-        heading.textContent = "Tracking link unavailable";
-        message.textContent = "Check the link or ask the sender for a new one.";
+        heading.textContent = words.invalid;
+        message.textContent = words.ask;
         message.classList.add("error");
         return;
       }
       try {
         const response = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({token:token}),
           cache: "no-store",
           credentials: "omit",
           referrerPolicy: "no-referrer"
         });
+        if (!response.ok) throw new Error("request_failed");
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Tracking link unavailable.");
-        heading.textContent = "Your trip details";
-        message.textContent = "Latest available trip information.";
+        heading.textContent = words.title;
+        message.textContent = words.latest;
         document.getElementById("route").textContent =
-          (data.pickup_city || "Pickup") + " → " + (data.delivery_city || "Delivery");
-        document.getElementById("status").textContent = data.booking_status || "Active";
-        document.getElementById("vehicle").textContent = data.vehicle_number || "Not available";
-        if (data.is_sharing && typeof data.latitude === "number" && typeof data.longitude === "number") {
-          document.getElementById("updated").textContent = data.location_updated_at || "Recently updated";
+          (data.pickup_city || (tamil ? "புறப்படும் இடம்" : "Pickup")) + " → " +
+          (data.delivery_city || (tamil ? "சேருமிடம்" : "Delivery"));
+        document.getElementById("status").textContent = data.booking_status || (tamil ? "செயலில்" : "Active");
+        document.getElementById("vehicle").textContent = data.vehicle_number || words.unavailable;
+        const lat = Number(data.latitude), lng = Number(data.longitude);
+        if (data.is_sharing === true && Number.isFinite(lat) && Number.isFinite(lng) &&
+            lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          const date = data.location_updated_at ? new Date(data.location_updated_at) : null;
+          document.getElementById("updated").textContent =
+            date && !Number.isNaN(date.getTime()) ? date.toLocaleString(tamil ? "ta-IN" : undefined) : words.unavailable;
           document.getElementById("map").href = "https://www.google.com/maps?q=" +
-            encodeURIComponent(data.latitude + "," + data.longitude);
+            encodeURIComponent(lat + "," + lng);
           document.getElementById("location").classList.remove("hidden");
         } else {
           const note = document.createElement("p");
           note.className = "muted";
-          note.textContent = "Live location is not currently being shared. Trip status remains available.";
+          note.textContent = words.notSharing;
           tripPanel.appendChild(note);
         }
         tripPanel.classList.remove("hidden");
-      } catch (error) {
-        heading.textContent = "Tracking link unavailable";
-        message.textContent = error instanceof Error ? error.message : "Please try again later.";
+      } catch (_) {
+        heading.textContent = words.invalid;
+        // Do not expose raw backend or infrastructure error messages to public visitors.
+        message.textContent = words.generic;
         message.classList.add("error");
       }
     })();
