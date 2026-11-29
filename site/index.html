@@ -100,6 +100,7 @@
           if (!response.ok) throw new Error("request_failed");
           const data = await response.json();
           heading.textContent = words.title;
+          message.classList.remove("error");
           message.textContent = tamil
             ? "தகவல் புதுப்பிக்கப்பட்டது. இந்தப் பக்கம் 30 விநாடிகளுக்கு ஒருமுறை தானாகப் புதுப்பிக்கப்படும்."
             : "Trip information updated. This page refreshes automatically every 30 seconds.";
@@ -142,12 +143,14 @@
       }
 
       await loadTrip();
-      refreshTimer = window.setInterval(function () {
-        if (!document.hidden) loadTrip();
-      }, 30000);
-      document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) loadTrip();
-      });
+      if (!stopped) {
+        refreshTimer = window.setInterval(function () {
+          if (!document.hidden) loadTrip();
+        }, 30000);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) loadTrip();
+        });
+      }
     })();
   </script>
 </body>
