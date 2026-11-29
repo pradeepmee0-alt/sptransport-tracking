@@ -73,46 +73,81 @@
         message.classList.add("error");
         return;
       }
-      try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: {"Content-Type":"application/json"},
-          body: JSON.stringify({token:token}),
-          cache: "no-store",
-          credentials: "omit",
-          referrerPolicy: "no-referrer"
-        });
-        if (!response.ok) throw new Error("request_failed");
-        const data = await response.json();
-        heading.textContent = words.title;
-        message.textContent = words.latest;
-        document.getElementById("route").textContent =
-          (data.pickup_city || (tamil ? "புறப்படும் இடம்" : "Pickup")) + " → " +
-          (data.delivery_city || (tamil ? "சேருமிடம்" : "Delivery"));
-        document.getElementById("status").textContent = data.booking_status || (tamil ? "செயலில்" : "Active");
-        document.getElementById("vehicle").textContent = data.vehicle_number || words.unavailable;
-        const lat = Number(data.latitude), lng = Number(data.longitude);
-        if (data.is_sharing === true && Number.isFinite(lat) && Number.isFinite(lng) &&
-            lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
-          const date = data.location_updated_at ? new Date(data.location_updated_at) : null;
-          document.getElementById("updated").textContent =
-            date && !Number.isNaN(date.getTime()) ? date.toLocaleString(tamil ? "ta-IN" : undefined) : words.unavailable;
-          document.getElementById("map").href = "https://www.google.com/maps?q=" +
-            encodeURIComponent(lat + "," + lng);
-          document.getElementById("location").classList.remove("hidden");
-        } else {
-          const note = document.createElement("p");
-          note.className = "muted";
-          note.textContent = words.notSharing;
-          tripPanel.appendChild(note);
+      let inFlight = false;
+      let stopped = false;
+      let refreshTimer = null;
+
+      async function loadTrip() {
+        if (inFlight || stopped || document.hidden) return;
+        inFlight = true;
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({token:token}),
+            cache: "no-store",
+            credentials: "omit",
+            referrerPolicy: "no-referrer"
+          });
+          if (response.status === 404) {
+            stopped = true;
+            if (refreshTimer !== null) window.clearInterval(refreshTimer);
+            heading.textContent = words.invalid;
+            message.textContent = words.ask;
+            message.classList.add("error");
+            return;
+          }
+          if (!response.ok) throw new Error("request_failed");
+          const data = await response.json();
+          heading.textContent = words.title;
+          message.textContent = tamil
+            ? "தகவல் புதுப்பிக்கப்பட்டது. இந்தப் பக்கம் 30 விநாடிகளுக்கு ஒருமுறை தானாகப் புதுப்பிக்கப்படும்."
+            : "Trip information updated. This page refreshes automatically every 30 seconds.";
+          document.getElementById("route").textContent =
+            (data.pickup_city || (tamil ? "புறப்படும் இடம்" : "Pickup")) + " → " +
+            (data.delivery_city || (tamil ? "சேருமிடம்" : "Delivery"));
+          document.getElementById("status").textContent = data.booking_status || (tamil ? "செயலில்" : "Active");
+          document.getElementById("vehicle").textContent = data.vehicle_number || words.unavailable;
+          const lat = Number(data.latitude), lng = Number(data.longitude);
+          const locationPanel = document.getElementById("location");
+          let note = document.getElementById("location-note");
+          if (data.is_sharing === true && Number.isFinite(lat) && Number.isFinite(lng) &&
+              lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+            const date = data.location_updated_at ? new Date(data.location_updated_at) : null;
+            document.getElementById("updated").textContent =
+              date && !Number.isNaN(date.getTime()) ? date.toLocaleString(tamil ? "ta-IN" : undefined) : words.unavailable;
+            document.getElementById("map").href = "https://www.google.com/maps?q=" +
+              encodeURIComponent(lat + "," + lng);
+            locationPanel.classList.remove("hidden");
+            if (note) note.remove();
+          } else {
+            locationPanel.classList.add("hidden");
+            if (!note) {
+              note = document.createElement("p");
+              note.id = "location-note";
+              note.className = "muted";
+              tripPanel.appendChild(note);
+            }
+            note.textContent = words.notSharing;
+          }
+          tripPanel.classList.remove("hidden");
+        } catch (_) {
+          message.textContent = tripPanel.classList.contains("hidden")
+            ? words.generic
+            : (tamil ? "புதுப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கிறோம்." : "Unable to refresh just now. Retrying automatically.");
+          message.classList.add("error");
+        } finally {
+          inFlight = false;
         }
-        tripPanel.classList.remove("hidden");
-      } catch (_) {
-        heading.textContent = words.invalid;
-        // Do not expose raw backend or infrastructure error messages to public visitors.
-        message.textContent = words.generic;
-        message.classList.add("error");
       }
+
+      await loadTrip();
+      refreshTimer = window.setInterval(function () {
+        if (!document.hidden) loadTrip();
+      }, 30000);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) loadTrip();
+      });
     })();
   </script>
 </body>
