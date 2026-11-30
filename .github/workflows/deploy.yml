@@ -1,6 +1,12 @@
 name: Publish tracking website
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/staging/**"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
