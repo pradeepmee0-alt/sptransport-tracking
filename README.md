@@ -23,7 +23,7 @@ https://pradeepmee0-alt.github.io/sptransport-tracking/staging/
 Source: `site/staging/index.html`
 
 It calls only the Staging Supabase Edge Function at
-`https://nfhlnufxpresphxnjidr.supabase.co/functions/v1/public-freight-tracking`.
+`https://emoophzembdogowrynxr.supabase.co/functions/v1/public-freight-tracking`.
 It is marked `noindex,nofollow` and visibly labelled as a test site. The existing root URL and its Production endpoint remain unchanged.
 
 To publish both the unchanged Production root and the added Staging path, run **Actions → Publish tracking website → Run workflow** from the `main` branch. This repository uses a manual Pages deployment workflow.
