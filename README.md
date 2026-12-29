@@ -27,3 +27,9 @@ It calls only the Staging Supabase Edge Function at
 It is marked `noindex,nofollow` and visibly labelled as a test site. The existing root URL and its Production endpoint remain unchanged.
 
 To publish both the unchanged Production root and the added Staging path, run **Actions → Publish tracking website → Run workflow** from the `main` branch. This repository uses a manual Pages deployment workflow.
+
+## Privacy policy
+
+`site/privacy.html` is the My Loads privacy policy and account deletion form: https://pradeepmee0-alt.github.io/sptransport-tracking/privacy.html
+
+It is published automatically when it changes on `main`.
